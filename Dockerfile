@@ -16,10 +16,10 @@ COPY . .
 RUN go build -o evm-fuzzer ./cmd/evm-fuzzer
 
 # Runtime stage
-FROM alpine:latest
+FROM ubuntu:latest
 
-# Install ca-certificates if needed, but probably not for this app
-RUN apk --no-cache add ca-certificates
+# Install ca-certificates if needed
+RUN apt-get update && apt-get install -y ca-certificates && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
@@ -35,5 +35,5 @@ COPY --from=builder /app/contracts ./contracts
 # Make solc executable
 RUN chmod +x ./solc
 
-# Default command
-CMD ["./evm-fuzzer"]
+# Set entrypoint
+ENTRYPOINT ["./evm-fuzzer"]
