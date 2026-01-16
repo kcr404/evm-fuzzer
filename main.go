@@ -3,16 +3,22 @@ package main
 import (
 	"fmt"
 	"log"
-	"os"
 	"time"
+
+	"flag"
 
 	"github.com/ethereum/go-ethereum/accounts/abi"
 )
 
 func main() {
+	timeout := flag.Duration("timeout", 1*time.Minute, "Fuzzing duration (e.g. 30s, 1m, 1h)")
+	// Future flags:
+	// corpusDir := flag.String("corpus", "corpus", "Directory for corpus persistence")
+	flag.Parse()
+
 	targetPath := "contracts"
-	if len(os.Args) > 1 {
-		targetPath = os.Args[1]
+	if flag.NArg() > 0 {
+		targetPath = flag.Arg(0)
 	}
 
 	// 1. Compile
@@ -70,6 +76,6 @@ func main() {
 
 		// 5. Run Engine
 		engine := NewEngine(executor, mutator, oracle)
-		engine.Run(1 * time.Minute) // Short run for demo
+		engine.Run(*timeout)
 	}
 }
