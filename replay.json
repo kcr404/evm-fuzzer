@@ -3,18 +3,34 @@
     {
       "Caller": "0x0000000000000000000000000000000000001000",
       "Method": {
-        "Name": "deposit",
-        "RawName": "deposit",
+        "Name": "withdraw",
+        "RawName": "withdraw",
         "Type": 3,
-        "StateMutability": "payable",
+        "StateMutability": "nonpayable",
         "Constant": false,
         "Payable": false,
-        "Inputs": [],
+        "Inputs": [
+          {
+            "Name": "amount",
+            "Type": {
+              "Elem": null,
+              "Size": 256,
+              "T": 1,
+              "TupleRawName": "",
+              "TupleElems": null,
+              "TupleRawNames": null,
+              "TupleType": null
+            },
+            "Indexed": false
+          }
+        ],
         "Outputs": [],
-        "Sig": "deposit()",
-        "ID": "0OMNsA=="
+        "Sig": "withdraw(uint256)",
+        "ID": "Lhp9TQ=="
       },
-      "Args": []
+      "Args": [
+        12886269150619362348
+      ]
     }
   ]
 }

@@ -6,8 +6,7 @@ import (
 )
 
 type Engine struct {
-	corpus   []Sequence
-	coverage *Coverage
+	corpus   *Corpus
 	executor *EVMExecutor
 	mutator  *Mutator
 	oracle   *Oracle
@@ -17,7 +16,7 @@ type Engine struct {
 func NewEngine(executor *EVMExecutor, mutator *Mutator, oracle *Oracle) *Engine {
 	return &Engine{
 		executor: executor,
-		coverage: NewCoverage(),
+		corpus:   NewCorpus(mutator.Rng.Int63()),
 		mutator:  mutator,
 		oracle:   oracle,
 	}
@@ -25,8 +24,9 @@ func NewEngine(executor *EVMExecutor, mutator *Mutator, oracle *Oracle) *Engine 
 
 func (e *Engine) Run(duration time.Duration) {
 	start := time.Now()
-	// Seed corpus
-	e.corpus = []Sequence{{}} // Start with empty sequence
+
+	// Seed corpus with empty sequence to start (or rely on Choose returning empty)
+	// Actually, Choose returns empty if empty.
 
 	fmt.Println("Starting fuzzing...")
 
@@ -35,7 +35,7 @@ func (e *Engine) Run(duration time.Duration) {
 	for time.Since(start) < duration {
 		iters++
 		// Pick sequence
-		parentSeq := e.PickSequence()
+		parentSeq := e.corpus.Choose()
 
 		// Mutate
 		seq := e.mutator.Mutate(parentSeq)
@@ -44,33 +44,19 @@ func (e *Engine) Run(duration time.Duration) {
 		result := e.executor.ExecuteSequence(seq)
 
 		// Check Oracle (Invariants)
-		// Oracle needs to check invariants.
 		if !e.oracle.Check() {
 			fmt.Printf("Invariant failed! Sequence length: %d\n", len(seq.Calls))
 			e.failing = &seq
-			DumpReplay(seq, e.mutator.Rng.Int63()) // Hack: seed usage
+			DumpReplay(seq, e.mutator.Rng.Int63())
 			return
 		}
 
-		// Coverage
-		if result.Coverage.Expand(e.coverage) {
-			e.coverage.Merge(result.Coverage)
-			e.corpus = append(e.corpus, seq)
-			fmt.Printf("New coverage! Corpus size: %d, Total PCs: %d\n", len(e.corpus), len(e.coverage.PCs))
-		}
+		// Feedback -> Corpus
+		e.corpus.Add(seq, result)
 
 		if iters%1000 == 0 {
 			// fmt.Printf("Iters: %d\n", iters)
 		}
 	}
 	fmt.Println("Fuzzing finished (timeout). No bugs found.")
-}
-
-func (e *Engine) PickSequence() Sequence {
-	if len(e.corpus) == 0 {
-		return Sequence{}
-	}
-	// Random pick
-	idx := e.mutator.Rng.Intn(len(e.corpus))
-	return e.corpus[idx]
 }
