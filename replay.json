@@ -1,0 +1,20 @@
+{
+  "Calls": [
+    {
+      "Caller": "0x0000000000000000000000000000000000001000",
+      "Method": {
+        "Name": "deposit",
+        "RawName": "deposit",
+        "Type": 3,
+        "StateMutability": "payable",
+        "Constant": false,
+        "Payable": false,
+        "Inputs": [],
+        "Outputs": [],
+        "Sig": "deposit()",
+        "ID": "0OMNsA=="
+      },
+      "Args": []
+    }
+  ]
+}
