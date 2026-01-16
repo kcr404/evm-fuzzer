@@ -58,10 +58,15 @@ func main() {
 			}
 		}
 
-		mutator := NewMutator(methods, time.Now().UnixNano())
-
 		// 4. Setup Oracle
 		oracle := NewOracle(executor, target.ABI, target.Invariants)
+
+		if len(methods) == 0 {
+			log.Printf("No mutable methods to fuzz for %s. Skipping.", target.Name)
+			continue
+		}
+
+		mutator := NewMutator(methods, time.Now().UnixNano())
 
 		// 5. Run Engine
 		engine := NewEngine(executor, mutator, oracle)

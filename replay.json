@@ -3,18 +3,56 @@
     {
       "Caller": "0x0000000000000000000000000000000000001000",
       "Method": {
-        "Name": "deposit",
-        "RawName": "deposit",
+        "Name": "process",
+        "RawName": "process",
         "Type": 3,
-        "StateMutability": "payable",
+        "StateMutability": "nonpayable",
         "Constant": false,
         "Payable": false,
-        "Inputs": [],
+        "Inputs": [
+          {
+            "Name": "d",
+            "Type": {
+              "Elem": null,
+              "Size": 0,
+              "T": 6,
+              "TupleRawName": "StructsData",
+              "TupleElems": [
+                {
+                  "Elem": null,
+                  "Size": 256,
+                  "T": 1,
+                  "TupleRawName": "",
+                  "TupleElems": null,
+                  "TupleRawNames": null,
+                  "TupleType": null
+                },
+                {
+                  "Elem": null,
+                  "Size": 32,
+                  "T": 8,
+                  "TupleRawName": "",
+                  "TupleElems": null,
+                  "TupleRawNames": null,
+                  "TupleType": null
+                }
+              ],
+              "TupleRawNames": [
+                "id",
+                "val"
+              ],
+              "TupleType": {}
+            },
+            "Indexed": false
+          }
+        ],
         "Outputs": [],
-        "Sig": "deposit()",
-        "ID": "0OMNsA=="
+        "Sig": "process((uint256,bytes32))",
+        "ID": "IEtENA=="
       },
-      "Args": []
+      "Args": [
+        null
+      ]
     }
   ]
 }

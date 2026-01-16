@@ -13,6 +13,9 @@ type Mutator struct {
 }
 
 func NewMutator(methods []abi.Method, seed int64) *Mutator {
+	if len(methods) == 0 {
+		return nil
+	}
 	return &Mutator{
 		Methods: methods,
 		Rng:     rand.New(rand.NewSource(seed)),
