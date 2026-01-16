@@ -1,0 +1,8 @@
+.git
+.gitignore
+README.md
+output/
+test_corpus/
+*.log
+Dockerfile
+.dockerignore

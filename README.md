@@ -23,7 +23,7 @@
 
 1.  Clone the repository:
     ```bash
-    git clone https://github.com/your-repo/evm-fuzzer.git
+    git clone https://github.com/kcr404/evm-fuzzer.git
     cd evm-fuzzer
     ```
 2.  Build the binary:
