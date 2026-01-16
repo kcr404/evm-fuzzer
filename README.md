@@ -1,18 +1,22 @@
 # evm-fuzzer
 
-**evm-fuzzer** is a lightweight, coverage-guided smart contract fuzzer for the Ethereum Virtual Machine (EVM), written in Go. Inspired by Echidna, it allows developers to test Solidity smart contracts by generating random transaction sequences and verifying invariants.
+**evm-fuzzer** is a lightweight, coverage-guided smart contract fuzzer for the Ethereum Virtual Machine (EVM), written in Go. It enables developers to verify Solidity smart contracts by generating complex, stateful transaction sequences to detect invariant violations and logic bugs.
 
 ## Features
 
-*   **Local Chain Simulation**: Runs on a custom, in-memory blockchain implementation (`chain.go`) that mimics the behavior of a real Ethereum node.
-*   **Invariant Fuzzing**: Checks user-defined invariants (view functions returning `bool`) after every transaction sequence.
-*   **Coverage Tracking**: Tracks program counter (PC) coverage to guide the fuzzer (basic implementation).
-*   **State Reset**: Automatically reverts blockchain state to a clean snapshot between fuzzing runs for isolation.
+*   **Local Chain Simulation**: Uses a custom in-memory blockchain (`chain.go`) wrapping `go-ethereum`, supporting snapshot/revert for efficient state isolation.
+*   **Corpus Management**: Maintains a corpus of "interesting" sequences that increase code coverage, enabling the fuzzer to "learn" and build upon deeper states.
+*   **Advanced Mutations**: Implements **Splice** (combining sequences) and **Crossover** (interleaving calls) strategies alongside standard random generation.
+*   **Crash Detection**: Detects:
+    *   **Invariant Violations** (`invariant_*` functions returning false).
+    *   **Solidity Panics** (`assert(false)`, arithmetic overflows, zero-division).
+    *   **Reverts** (if specified as failure criteria).
+*   **Smart Argument Generation**: Generates full 256-bit integers and contract-aware address dictionaries to find boundary conditions.
 *   **Direct Compilation**: Compiles `.sol` files on the fly using `solc`.
 
 ## Prerequisites
 
-*   **Go**: 1.16+ (Project uses `go-ethereum` v1.16 components)
+*   **Go**: 1.16+
 *   **Solidity Compiler (`solc`)**: Must be installed and available in your `PATH`.
 
 ## Installation
@@ -29,37 +33,53 @@
 
 ## Usage
 
-Run the fuzzer by specifying a target Solidity file or a directory containing contracts:
-
 ```bash
-./evm-fuzzer <path_to_contract_or_directory>
+./evm-fuzzer [flags] <path_to_contract_or_directory>
 ```
 
-### Example:
+### Flags
 
-To fuzz the example `BuggyVault` contract:
+*   `-timeout <duration>`: Set the fuzzing duration (e.g., `30s`, `1m`, `1h`). Default: `1m`.
 
+### Examples
+
+**1. Basic Fuzzing (Default 1 min):**
 ```bash
-./evm-fuzzer contracts/BuggyVault.sol
+./evm-fuzzer contracts/OverflowTest.sol
 ```
 
-The fuzzer will:
-1.  Compile the contract.
-2.  Deploy it to the simplified local chain.
-3.  Generate random transaction sequences (calling `deposit`, `withdraw`, etc.).
-4.  Check the `echidna_balance_invariant()` (or similar boolean properties).
-5.  Report any failures and print the sequence that caused them.
+**2. Custom Timeout:**
+```bash
+./evm-fuzzer -timeout 30s contracts/SequenceBug.sol
+```
+
+**3. Fuzzing a Directory (runs all contracts with invariants):**
+```bash
+./evm-fuzzer contracts/
+```
+
+## Verified Test Capabilities
+
+The `contracts/` directory contains specific test cases that demonstrate the fuzzer's capabilities. You can run these to verify functionality:
+
+| Contract | Feature Tested | Expected Goal |
+| :--- | :--- | :--- |
+| **`OverflowTest.sol`** | Argument Generation (Large Ints) | Fails with huge `uint256` > 100 |
+| **`SequenceBug.sol`** | State Persistence & Sequence Building | Fails with 3-step sequence (`step1`->`step2`->`step3`) |
+| **`LogicBug.sol`** | Arithmetic Logic Exploration | Fails with specific add/sub sequence reaching target |
+| **`AssertTest.sol`** | Crash/Panic Detection | Fails with `Panic detected!` on `assert(false)` |
 
 ## Architecture
 
-*   **`chain.go`**: A standalone, in-memory blockchain that wraps `go-ethereum`'s `vm`, `state`, and `core` packages. It handles block creation, transaction execution, and state management (Snapshot/Revert).
-*   **`evm.go`**: The executor that connects the fuzzer loop to the chain. It manages the lifecycle of a fuzzing sequence.
-*   **`oracle.go`**: Checks contract invariants (functions starting with `echidna_` or `invariant_`) to determine pass/fail status.
-*   **`mutator.go`**: Generates and mutates input data for transactions.
+*   **`engine.go`**: The core loop managing the Corpus, Mutator, and Executor.
+*   **`chain.go`**: Standalone in-memory blockchain handling blocks, transactions, and state snapshots.
+*   **`corpus.go`**: Manages the population of interesting sequences based on coverage feedback.
+*   **`mutator.go`**: Handles sequence mutation (Append, Splice, Crossover) and argument generation.
+*   **`oracle.go`**: Evaluates contract invariants.
 
 ## Contributing
 
-This is an experimental tool built for educational and internal testing purposes. Contributions are welcome!
+This tool is a specialized fuzzer built for internal auditing and educational purposes. Contributions to improve minimizing/shrinking strategies or parallel execution are welcome.
 
 ## License
 
