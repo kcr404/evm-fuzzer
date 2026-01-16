@@ -48,8 +48,8 @@ func NewEVMExecutor(bytecode string) (*EVMExecutor, error) {
 }
 
 func (e *EVMExecutor) ExecuteSequence(seq Sequence) *ExecutionResult {
-	snap := e.Chain.Snapshot()
-	defer e.Chain.RevertToSnapshot(snap)
+	// We do NOT revert here anymore. The caller (Engine) is responsible for state lifecycle (Snapshot/Revert).
+	// This allows checking invariants on the modified state.
 
 	result := &ExecutionResult{
 		Coverage: NewCoverage(),
@@ -94,10 +94,10 @@ func NewCoverageTracer(cov *Coverage) *tracing.Hooks {
 	}
 }
 
-func (e *EVMExecutor) CallView(addr common.Address, input []byte) ([]byte, bool) {
+func (e *EVMExecutor) CallView(addr common.Address, input []byte) ([]byte, error) {
 	snap := e.Chain.Snapshot()
 	defer e.Chain.RevertToSnapshot(snap)
 
 	ret, _, err := e.Chain.ExecuteTx(common.Address{}, &addr, big.NewInt(0), input, nil)
-	return ret, err == nil
+	return ret, err
 }

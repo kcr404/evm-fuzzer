@@ -3,34 +3,34 @@
     {
       "Caller": "0x0000000000000000000000000000000000001000",
       "Method": {
-        "Name": "withdraw",
-        "RawName": "withdraw",
+        "Name": "step1",
+        "RawName": "step1",
         "Type": 3,
         "StateMutability": "nonpayable",
         "Constant": false,
         "Payable": false,
-        "Inputs": [
-          {
-            "Name": "amount",
-            "Type": {
-              "Elem": null,
-              "Size": 256,
-              "T": 1,
-              "TupleRawName": "",
-              "TupleElems": null,
-              "TupleRawNames": null,
-              "TupleType": null
-            },
-            "Indexed": false
-          }
-        ],
+        "Inputs": [],
         "Outputs": [],
-        "Sig": "withdraw(uint256)",
-        "ID": "Lhp9TQ=="
+        "Sig": "step1()",
+        "ID": "1Apx+w=="
       },
-      "Args": [
-        12886269150619362348
-      ]
+      "Args": []
+    },
+    {
+      "Caller": "0x0000000000000000000000000000000000001000",
+      "Method": {
+        "Name": "step2",
+        "RawName": "step2",
+        "Type": 3,
+        "StateMutability": "nonpayable",
+        "Constant": false,
+        "Payable": false,
+        "Inputs": [],
+        "Outputs": [],
+        "Sig": "step2()",
+        "ID": "j07TMw=="
+      },
+      "Args": []
     }
   ]
 }

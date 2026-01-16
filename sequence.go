@@ -69,13 +69,46 @@ func GenerateRandomArg(t abi.Type, rng *rand.Rand) interface{} {
 		return elements
 
 	case abi.UintTy, abi.IntTy:
-		// Simplified: generating uint256/int256 mostly small numbers or edge cases
-		// For minimal implementation: random uint64
-		return new(big.Int).SetUint64(rng.Uint64())
+		// Strategy:
+		// 50% small numbers (uint64)
+		// 50% large numbers (up to 256 bits)
+
+		if rng.Intn(2) == 0 {
+			return new(big.Int).SetUint64(rng.Uint64())
+		}
+
+		// Generate random 32 bytes
+		buf := make([]byte, 32)
+		rng.Read(buf)
+		val := new(big.Int).SetBytes(buf)
+
+		// If type size is smaller (e.g. uint8), mask it
+		if t.Size < 256 {
+			// Calculate mask: (1 << size) - 1
+			mask := new(big.Int).Lsh(big.NewInt(1), uint(t.Size))
+			mask.Sub(mask, big.NewInt(1))
+			val.And(val, mask)
+		}
+
+		return val
 		// NOTE: Need to import "math/big"
 	case abi.BoolTy:
 		return rng.Intn(2) == 1
 	case abi.AddressTy:
+		// 10% Zero
+		// 40% Sender (0x1000)
+		// 10% Target (0x2000)
+		// 40% Random
+
+		r := rng.Intn(100)
+		if r < 10 {
+			return common.Address{}
+		} else if r < 50 {
+			return common.HexToAddress("0x1000")
+		} else if r < 60 {
+			return common.HexToAddress("0x2000")
+		}
+
 		var addr common.Address
 		rng.Read(addr[:])
 		return addr

@@ -54,7 +54,7 @@ func Compile(path string) ([]*Contract, error) {
 		files = []string{path}
 	}
 
-	args := []string{"--combined-json", "bin,bin-runtime,abi"}
+	args := []string{"--evm-version", "paris", "--combined-json", "bin,bin-runtime,abi"}
 	args = append(args, files...)
 	cmd := exec.Command("./solc", args...)
 	// solc needs to find imports? If single file, we might needed ./solc to be in root

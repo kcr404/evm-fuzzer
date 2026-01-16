@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+
 	"github.com/ethereum/go-ethereum/accounts/abi"
 )
 
@@ -43,10 +45,9 @@ func (o *Oracle) Check() bool {
 		// But `evm.Call` in `ExecuteSequence` is wrapped in a loop.
 		// Let's add `ExecuteView` to EVMExecutor.
 
-		res, success := o.Executor.CallView(contractAddr, input)
-		if !success {
-			// Invariant call reverted -> failure? Or just error?
-			// Revert in invariant = failure usually.
+		res, err := o.Executor.CallView(contractAddr, input)
+		if err != nil {
+			fmt.Printf("Invariant %s execution failed: %v\n", name, err)
 			return false
 		}
 

@@ -22,16 +22,25 @@ func NewMutator(methods []abi.Method, seed int64) *Mutator {
 	}
 }
 
-func (m *Mutator) Mutate(seq Sequence) Sequence {
-	// 4 mutations: ChangeArg, InsertCall, RemoveCall, SwapCalls
-	// Pick one randomly
+func (m *Mutator) Mutate(seq Sequence, other *Sequence) Sequence {
+	// 4 basic mutations: ChangeArg, InsertCall, RemoveCall, SwapCalls
+	// 2 advanced mutations (if other provided): Splice, Crossover
 
-	// If sequence is empty, we must Insert.
+	candidates := 4
+	if other != nil && len(other.Calls) > 0 {
+		candidates = 6
+	}
+
+	// If sequence is empty, we must Insert or Splice (if other has calls)
 	if len(seq.Calls) == 0 {
+		if other != nil && len(other.Calls) > 0 && m.Rng.Intn(2) == 0 {
+			// Splice empty with other -> essentially suffix of other
+			return m.Splice(seq, *other)
+		}
 		return m.InsertCall(seq)
 	}
 
-	choice := m.Rng.Intn(4)
+	choice := m.Rng.Intn(candidates)
 	switch choice {
 	case 0:
 		return m.ChangeArgument(seq)
@@ -41,6 +50,10 @@ func (m *Mutator) Mutate(seq Sequence) Sequence {
 		return m.RemoveCall(seq)
 	case 3:
 		return m.SwapCalls(seq)
+	case 4:
+		return m.Splice(seq, *other)
+	case 5:
+		return m.Crossover(seq, *other)
 	}
 	return seq
 }
@@ -103,4 +116,110 @@ func (m *Mutator) SwapCalls(seq Sequence) Sequence {
 	j := m.Rng.Intn(len(newSeq.Calls))
 	newSeq.Calls[i], newSeq.Calls[j] = newSeq.Calls[j], newSeq.Calls[i]
 	return newSeq
+}
+
+func (m *Mutator) Splice(seq Sequence, other Sequence) Sequence {
+	newSeq := Sequence{}
+
+	// Cut points
+	idx1 := 0
+	if len(seq.Calls) > 0 {
+		idx1 = m.Rng.Intn(len(seq.Calls) + 1)
+	}
+
+	idx2 := 0
+	if len(other.Calls) > 0 {
+		idx2 = m.Rng.Intn(len(other.Calls) + 1)
+	}
+
+	// Create new calls: seq[:idx1] + other[idx2:]
+
+	// Copy first part
+	for i := 0; i < idx1; i++ {
+		newSeq.Calls = append(newSeq.Calls, seq.Calls[i]) // Simple check: Call is value type? Yes (args slice Ref)
+		// We might need to deep copy args if we mutate them later.
+		// Since we always re-clone on selection, shallow copy of Call struct is risky if map/slice fields.
+		// Call struct has `Args []interface{}`. We should copy it.
+	}
+
+	// Copy second part
+	for i := idx2; i < len(other.Calls); i++ {
+		newSeq.Calls = append(newSeq.Calls, other.Calls[i])
+	}
+
+	// We should ensure deep copy of calls in the new sequence to avoid side effects
+	// Although Clone() at top level handles it, combining raw calls needs simple copy loop.
+	// Actually, easier:
+
+	res := Sequence{}
+	res.Calls = make([]Call, 0, idx1+(len(other.Calls)-idx2))
+
+	// Helper to deep copy call
+	deepCopyCall := func(c Call) Call {
+		newArgs := make([]interface{}, len(c.Args))
+		copy(newArgs, c.Args)
+		return Call{
+			Caller: c.Caller,
+			Method: c.Method, // Method is static struct mostly
+			Args:   newArgs,
+		}
+	}
+
+	for i := 0; i < idx1; i++ {
+		res.Calls = append(res.Calls, deepCopyCall(seq.Calls[i]))
+	}
+	for i := idx2; i < len(other.Calls); i++ {
+		res.Calls = append(res.Calls, deepCopyCall(other.Calls[i]))
+	}
+
+	return res
+}
+
+func (m *Mutator) Crossover(seq Sequence, other Sequence) Sequence {
+	// Insert a segment from other into seq
+	if len(other.Calls) == 0 {
+		return seq
+	}
+
+	// Define segment from other
+	start := m.Rng.Intn(len(other.Calls))
+	end := start + 1
+	if len(other.Calls) > start+1 {
+		end = start + 1 + m.Rng.Intn(len(other.Calls)-start)
+	}
+
+	// Insert point in seq
+	insertAt := 0
+	if len(seq.Calls) > 0 {
+		insertAt = m.Rng.Intn(len(seq.Calls) + 1)
+	}
+
+	res := Sequence{}
+	// Helper to deep copy call (duplicated logic, should refactor if rigorous, but fine here)
+	deepCopyCall := func(c Call) Call {
+		newArgs := make([]interface{}, len(c.Args))
+		copy(newArgs, c.Args)
+		return Call{
+			Caller: c.Caller,
+			Method: c.Method,
+			Args:   newArgs,
+		}
+	}
+
+	// seq[:insertAt]
+	for i := 0; i < insertAt; i++ {
+		res.Calls = append(res.Calls, deepCopyCall(seq.Calls[i]))
+	}
+
+	// other[start:end]
+	for i := start; i < end; i++ {
+		res.Calls = append(res.Calls, deepCopyCall(other.Calls[i]))
+	}
+
+	// seq[insertAt:]
+	for i := insertAt; i < len(seq.Calls); i++ {
+		res.Calls = append(res.Calls, deepCopyCall(seq.Calls[i]))
+	}
+
+	return res
 }
