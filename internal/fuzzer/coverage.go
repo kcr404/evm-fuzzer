@@ -1,4 +1,4 @@
-package main
+package fuzzer
 
 type Coverage struct {
 	PCs map[uint64]bool

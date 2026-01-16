@@ -1,13 +1,17 @@
-package main
+package fuzzer
 
 import (
 	"math/big"
 
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/core"
+	"github.com/ethereum/go-ethereum/core/state"
 	"github.com/ethereum/go-ethereum/core/tracing"
+	"github.com/ethereum/go-ethereum/core/vm"
 	"github.com/ethereum/go-ethereum/params"
 	"github.com/holiman/uint256"
+
+	"evm-fuzzer/internal/chain"
 )
 
 type ExecutionResult struct {
@@ -18,30 +22,31 @@ type ExecutionResult struct {
 }
 
 type EVMExecutor struct {
-	Chain    *TestChain
-	contract common.Address
-	sender   common.Address
+	Chain     *chain.TestChain
+	LastObj   *vm.EVM
+	LastState *state.StateDB
+	contract  common.Address
+	sender    common.Address
 }
 
-func NewEVMExecutor(bytecode string) (*EVMExecutor, error) {
+func NewEVMExecutor(bin []byte) (*EVMExecutor, error) {
 	sender := common.HexToAddress("0x1000")
 	alloc := make(core.GenesisAlloc)
 	alloc[sender] = core.GenesisAccount{
 		Balance: new(big.Int).Mul(big.NewInt(100), big.NewInt(params.Ether)),
 	}
 
-	chain, err := NewTestChain(alloc)
+	chainObj, err := chain.NewTestChain(alloc)
 	if err != nil {
 		return nil, err
 	}
 
 	// Deploy contract directly
 	contractAddr := common.HexToAddress("0x2000")
-	code := common.Hex2Bytes(bytecode)
-	chain.StateDB.SetCode(contractAddr, code, tracing.CodeChangeUnspecified)
+	chainObj.StateDB.SetCode(contractAddr, bin, tracing.CodeChangeUnspecified)
 
 	return &EVMExecutor{
-		Chain:    chain,
+		Chain:    chainObj,
 		contract: contractAddr,
 		sender:   sender,
 	}, nil

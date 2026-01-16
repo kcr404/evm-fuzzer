@@ -1,4 +1,4 @@
-package main
+package chain
 
 import (
 	"math/big"
@@ -21,13 +21,13 @@ func TestChain_BasicOperations(t *testing.T) {
 	}
 
 	// 2. Initialize Chain
-	chain, err := NewTestChain(alloc)
+	testChain, err := NewTestChain(alloc)
 	if err != nil {
 		t.Fatalf("Failed to create chain: %v", err)
 	}
 
 	// 3. Verify Genesis Balance
-	bal := chain.StateDB.GetBalance(sender)
+	bal := testChain.StateDB.GetBalance(sender)
 	expected := uint256.MustFromBig(new(big.Int).Mul(big.NewInt(100), big.NewInt(params.Ether)))
 	if bal.Cmp(expected) != 0 {
 		t.Errorf("Genesis balance mismatch: got %v, want %v", bal, expected)
@@ -40,14 +40,14 @@ func TestChain_BasicOperations(t *testing.T) {
 	// Here we just call ExecuteTx directly.
 	// ExecuteTx uses evm.Call, which should handle value transfer.
 
-	_, _, err = chain.ExecuteTx(sender, &receiver, value, nil, nil)
+	_, _, err = testChain.ExecuteTx(sender, &receiver, value, nil, nil)
 	if err != nil {
 		t.Fatalf("Transfer failed: %v", err)
 	}
 
 	// 5. Verify Balances after Transfer
-	senderBal := chain.StateDB.GetBalance(sender)
-	receiverBal := chain.StateDB.GetBalance(receiver)
+	senderBal := testChain.StateDB.GetBalance(sender)
+	receiverBal := testChain.StateDB.GetBalance(receiver)
 
 	// Expected: Genesis - 1000
 	// Note: Gas is also deducted! ExecuteTx returns gas used.
@@ -72,22 +72,22 @@ func TestChain_SnapshotRevert(t *testing.T) {
 	alloc := make(core.GenesisAlloc)
 	alloc[sender] = core.GenesisAccount{Balance: uint256.MustFromBig(big.NewInt(1000)).ToBig()}
 
-	chain, _ := NewTestChain(alloc)
+	testChain, _ := NewTestChain(alloc)
 
 	// Take Snapshot
-	snap := chain.Snapshot()
+	snap := testChain.Snapshot()
 
 	// Modify State (Set Code)
-	chain.StateDB.SetCode(sender, []byte{0xDE, 0xAD, 0xBE, 0xEF}, 0)
-	if len(chain.StateDB.GetCode(sender)) == 0 {
+	testChain.StateDB.SetCode(sender, []byte{0xDE, 0xAD, 0xBE, 0xEF}, 0)
+	if len(testChain.StateDB.GetCode(sender)) == 0 {
 		t.Fatalf("Code not set")
 	}
 
 	// Revert
-	chain.RevertToSnapshot(snap)
+	testChain.RevertToSnapshot(snap)
 
 	// Verify State Reverted
-	if len(chain.StateDB.GetCode(sender)) != 0 {
+	if len(testChain.StateDB.GetCode(sender)) != 0 {
 		t.Errorf("State did not revert correctly, code still exists")
 	}
 }

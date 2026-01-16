@@ -3,34 +3,34 @@
     {
       "Caller": "0x0000000000000000000000000000000000001000",
       "Method": {
-        "Name": "step1",
-        "RawName": "step1",
+        "Name": "setX",
+        "RawName": "setX",
         "Type": 3,
         "StateMutability": "nonpayable",
         "Constant": false,
         "Payable": false,
-        "Inputs": [],
+        "Inputs": [
+          {
+            "Name": "_x",
+            "Type": {
+              "Elem": null,
+              "Size": 256,
+              "T": 1,
+              "TupleRawName": "",
+              "TupleElems": null,
+              "TupleRawNames": null,
+              "TupleType": null
+            },
+            "Indexed": false
+          }
+        ],
         "Outputs": [],
-        "Sig": "step1()",
-        "ID": "1Apx+w=="
+        "Sig": "setX(uint256)",
+        "ID": "QBjZqg=="
       },
-      "Args": []
-    },
-    {
-      "Caller": "0x0000000000000000000000000000000000001000",
-      "Method": {
-        "Name": "step2",
-        "RawName": "step2",
-        "Type": 3,
-        "StateMutability": "nonpayable",
-        "Constant": false,
-        "Payable": false,
-        "Inputs": [],
-        "Outputs": [],
-        "Sig": "step2()",
-        "ID": "j07TMw=="
-      },
-      "Args": []
+      "Args": [
+        3210957570408009348
+      ]
     }
   ]
 }
